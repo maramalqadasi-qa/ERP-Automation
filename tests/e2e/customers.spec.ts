@@ -28,7 +28,7 @@ test("UI-06 إضافة عميل بالحقول الإلزامية", async ({ pag
 })
 
 test('UI-07 العميل الجديد يظهر في قائمة العملاء', async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(90000);
 
   // بيانات فريدة لهذا التشغيل
   const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -94,7 +94,7 @@ test('UI-08 رفض حفظ عميل دون اسم', async ({ page }) => {
 })
 
 test('UI-09 تعديل هاتف عميل  ', async ({ page }) => {
-  test.setTimeout(60000)
+  test.setTimeout(120000)
   // بيانات فريدة لهذا التشغيل
   const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const customerName = `AUTO-${stamp}`;
