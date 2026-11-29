@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { invalid } from '../../data/testData';
+
 
 // حالات فشل الـ API تعمل على الديمو
 test.use({ baseURL: process.env.DEMO_URL });
@@ -9,7 +11,7 @@ test('API-03 الدخول بكلمة مرور خاطئة يعرض رسالة خ�
     form: {
       company: process.env.ERP_COMPANY!,
       username: process.env.ERP_FAIL_USER!,
-      password: "wrong-password-123"
+      password: invalid.password
     }
   });
   const body = await login.json()
@@ -27,7 +29,7 @@ test('API-03 الدخول بكلمة مرور خاطئة يعرض رسالة خ�
 test('API-04 التوكن غير الصالح يرفض', async ({ request }) => {
   const response = await request.post('/api/v1.0/products/index', {
     params: {
-      token: 'invalid-token-123',
+      token: invalid.token,
       company: process.env.ERP_COMPANY!,
       limit: 1
     }

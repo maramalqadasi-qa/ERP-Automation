@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { newProduct } from '../../models/product'
 
 test("API-05 قائمة الأصناف، الحالة وشكل الرد", async ({ request }) => {
   // عيب معروف: products/index يرجع صنفًا واحدًا بدل قائمة (بانتظار إصلاح الفريق)
@@ -38,12 +39,8 @@ test("API-05 قائمة الأصناف، الحالة وشكل الرد", async 
 
 })
 
-test("AP-11 إنشاء صنف ", async ({ request }) => {
-  const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`
-  const productName = `AUTO-API-${stamp}`;
-  const productCode = `5${String(stamp).slice(-8)}`;
-  const productCost = 100;
-  const productPrice = 150;
+test("API-11 إنشاء صنف ", async ({ request }) => {
+  const product = newProduct()
 
   const login = await request.post('/api/v1.0/login', {
     form: {
@@ -56,28 +53,28 @@ test("AP-11 إنشاء صنف ", async ({ request }) => {
 
   const addProduct = await request.post('/api/v1.0/products/add', {
     params: { token, company: process.env.ERP_COMPANY! },
-    form: { name: productName, code: productCode, cost: productCost, price: productPrice }
+    form: product
   })
 
-  const newProduct = await addProduct.json()
+  const addedProduct = await addProduct.json()
   // 1. الإضافة: الخادم قبل الطلب وأعطى معرّفًا   ← هذا عقد طلب الإضافة نفسه
   expect(addProduct.status()).toBe(200);
-  expect(newProduct.error).toBe(false);
-  expect(Number(newProduct.item_id)).toBeGreaterThan(0);
+  expect(addedProduct.error).toBe(false);
+  expect(Number(addedProduct.item_id)).toBeGreaterThan(0);
 
-  const getProduct = await request.get(`/api/v1.0/products/${newProduct.item_id}`, {
+  const getProduct = await request.get(`/api/v1.0/products/${addedProduct.item_id}`, {
     params: { token, company: process.env.ERP_COMPANY! },
   });
 
   // 2. حارس: الجلب نجح، فنستطيع المقارنة
   expect(getProduct.status()).toBe(200);
-  const product = (await getProduct.json()).data;
+  const savedProduct = (await getProduct.json()).data;
 
   // 3. الجوهر: ما حُفظ يطابق ما أُرسل
-  expect(product.name).toBe(productName);
-  expect(product.code).toBe(productCode);
-  expect(Number(product.price)).toBe(productPrice);
-  expect(Number(product.cost)).toBe(productCost);
+  expect(savedProduct.name).toBe(product.name);
+  expect(savedProduct.code).toBe(product.code);
+  expect(Number(savedProduct.price)).toBe(product.price);
+  expect(Number(savedProduct.cost)).toBe(product.cost);
 
 
 
