@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test'
+import { newCustomer } from '../../models/customer';
+import { existing } from '../../data/testData';
 
 test("API-06 البحث في العملاء يرجع المطابق فقط'", async ({ request }) => {
     // عيب معروف: فلترا name وq في customers/index لا يعملان، ويرجع كل العملاء (بانتظار إصلاح الفريق)
@@ -13,9 +15,9 @@ test("API-06 البحث في العملاء يرجع المطابق فقط'", as
     })
     // استخدام التوكن للوصول للعملاء والبحث عن اسم عميل 
     const { token } = await login.json()
-    const searchWord = "عميل"
+   
     const response = await request.post('/api/v1.0/customers/index', {
-        params: { token, company: process.env.ERP_COMPANY!, name: searchWord }
+        params: { token, company: process.env.ERP_COMPANY!, name: existing.customerSearchWord }
     })
     const body = await response.json()  // 1. هل نجح الطلب؟
     expect(response.status()).toBe(200);
@@ -27,16 +29,14 @@ test("API-06 البحث في العملاء يرجع المطابق فقط'", as
 
     // 3. هل كل النتائج تطابق البحث؟
     for (const customer of body.data) {
-        expect(customer.name).toContain(searchWord);
+        expect(customer.name).toContain(existing.customerSearchWord);
     }
 
 })
 
 test("API-07 إنشاء عميل يرجع معرّفه", async ({ request }) => {
     // بيانات فريدة لهذا التشغيل
-    const stamp = Date.now();
-    const customerName = `AUTO-API-${stamp}`;
-    const customerPhone = `5${String(stamp).slice(-8)}`;
+   const customer = newCustomer('AUTO-API');
 
 
     // 1. الدخول
@@ -51,7 +51,7 @@ test("API-07 إنشاء عميل يرجع معرّفه", async ({ request }) => 
     // 2. إنشاء العميل
     const response = await request.post('/api/v1.0/customers/add', {
         params: { token, company: process.env.ERP_COMPANY! },
-        form: { name: customerName, phone: customerPhone }
+        form: customer
     })
     const body = await response.json()
 
@@ -64,8 +64,7 @@ test("API-07 إنشاء عميل يرجع معرّفه", async ({ request }) => 
 test('API-08 رفض عميل دون اسم', async ({ request }) => {
     // عيب معروف: customers/add يُنشئ عميلًا دون الحقل الإلزامي name (بانتظار إصلاح الفريق)
     test.fail();
-    const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`
-    const customerPhone = `5${String(stamp).slice(-8)}`
+    const customerPhone = newCustomer('AUTO-API').phone;
 
     const login = await request.post('/api/v1.0/login', {
         form: {
@@ -89,9 +88,7 @@ test('API-08 رفض عميل دون اسم', async ({ request }) => {
 
 test('API-09 جلب العميل ومطابقة بياناته', async ({ request }) => {
     // بيانات فريدة لهذا التشغيل
-    const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`
-    const customerName = `AUTO-API-${stamp}`;
-    const customerPhone = `5${String(stamp).slice(-8)}`
+     const customer = newCustomer('AUTO-API');
     // 1. الدخول
     const login = await request.post('/api/v1.0/login', {
         form: {
@@ -104,7 +101,7 @@ test('API-09 جلب العميل ومطابقة بياناته', async ({ reques
     // 2. إنشاء العميل
     const response = await request.post('/api/v1.0/customers/add', {
         params: { token, company: process.env.ERP_COMPANY! },
-        form: { name: customerName, phone: customerPhone }
+        form: customer
     })
 
     const body = await response.json()
@@ -125,17 +122,15 @@ test('API-09 جلب العميل ومطابقة بياناته', async ({ reques
     expect(getCustomerDetails.status()).toBe(200);
     expect(customerDetails.error).toBe(false);
     expect(customerDetails.data.id).toBe(customerID);
-    expect(customerDetails.data.name).toBe(customerName);
-    expect(customerDetails.data.phone).toBe(customerPhone);
+    expect(customerDetails.data.name).toBe(customer.name);
+    expect(customerDetails.data.phone).toBe(customer.phone);
 
 
 })
 
 test("API-10 تعديل عميل ومطابقة بياناته", async ({ request }) => {
     // بيانات فريدة لهذا التشغيل 
-    const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`
-    const customerName = `AUTO-API-${stamp}`;
-    const customerPhone = `5${String(stamp).slice(-8)}`
+    const customer = newCustomer('AUTO-API');
     //الدخول
     const login = await request.post('/api/v1.0/login', {
         form: {
@@ -148,20 +143,20 @@ test("API-10 تعديل عميل ومطابقة بياناته", async ({ reques
 
     const createNewCustomer = await request.post("/api/v1.0/customers/add", {
         params: { token, company: process.env.ERP_COMPANY! },
-        form: { name: customerName, phone: customerPhone }
+        form: customer
     })
     const body = await createNewCustomer.json()
     //التحقق من نجاح الإضافة
     expect(body.error).toBe(false)
     // اخذ الرقم الخاص بالعميل لاستخدامة في طلب التعديل
     const customerID = body.item_id;
-    const newStamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
-    const customerPhone2 = `5${String(newStamp).slice(-8)}`;
-    expect(customerPhone2).not.toBe(customerPhone);   // نتأكد أن الهاتف الجديد مختلف فعلًا
+    
+    const updatedPhone = newCustomer('AUTO-API').phone
+    expect(updatedPhone).not.toBe(customer.phone);   // نتأكد أن الهاتف الجديد مختلف فعلًا
     // تعديل العميل
     const editCustomr = await request.post(`/api/v1.0/customers/update/${customerID}`, {
         params: { token, company: process.env.ERP_COMPANY! },
-        form: { phone: customerPhone2 }
+        form: { phone: updatedPhone }
     })
     const edittingBody = await editCustomr.json()
 
@@ -174,8 +169,8 @@ test("API-10 تعديل عميل ومطابقة بياناته", async ({ reques
     expect(editCustomr.status()).toBe(200)
     expect(edittingBody.error).toBe(false)
     expect(getCustomer.status()).toBe(200);
-    expect(customerAfterEdit.data.phone).toBe(customerPhone2);       // التعديل طُبق
-    expect(customerAfterEdit.data.name).toBe(customerName);    // الاسم لم يُمس
+    expect(customerAfterEdit.data.phone).toBe(updatedPhone);       // التعديل طُبق
+    expect(customerAfterEdit.data.name).toBe(customer.name);    // الاسم لم يُمس
 
 
 
