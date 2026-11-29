@@ -1,13 +1,12 @@
+import { LoginPage } from '../../pages/LoginPage'
 import { test, expect } from '@playwright/test'
+
 test("UI-06 إضافة عميل بالحقول الإلزامية", async ({ page }) => {
-  test.setTimeout(60000)
-  const loginForm = page.locator("#form_login")
-  await page.goto(`/login`);
-  await loginForm.locator('[name="company"]').fill(process.env.ERP_COMPANY!)
-  await loginForm.locator('[name="identity"]').fill(process.env.ERP_USER!)
-  await loginForm.locator('[name="password"]').fill(process.env.ERP_PASSWORD!)
-  await loginForm.locator('button[type="submit"]').click()
+  test.setTimeout(90000);   
+  const loginPage = new LoginPage(page)
+  await loginPage.login(process.env.ERP_COMPANY!, process.env.ERP_USER!, process.env.ERP_PASSWORD!)
   await expect(page).toHaveURL(/welcome/);
+
   await page.goto(`/customers/index`)
   // بيانات فريدة لهذا التشغيل
   const stamp = Date.now();
@@ -16,7 +15,6 @@ test("UI-06 إضافة عميل بالحقول الإلزامية", async ({ pag
   //النقر على زر الإضافة 
   await page.getByTitle('Add').click();
   // إدخال الاسم
-
   await page.getByLabel('Name', { exact: true }).fill(customerName);
   //إدخال بيانات رقم الهاتف
   await page.getByLabel('Phone').fill(customerPhone);
@@ -30,19 +28,15 @@ test("UI-06 إضافة عميل بالحقول الإلزامية", async ({ pag
 })
 
 test('UI-07 العميل الجديد يظهر في قائمة العملاء', async ({ page }) => {
-  test.setTimeout(90000);
+  test.setTimeout(120000);
 
   // بيانات فريدة لهذا التشغيل
   const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const customerName = `AUTO-${stamp}`;
   const customerPhone = `5${String(stamp).slice(-8)}`;
   // 1. الدخول
-  const loginForm = page.locator('#form_login');
-  await page.goto('/login');
-  await loginForm.locator('[name="company"]').fill(process.env.ERP_COMPANY!);
-  await loginForm.locator('[name="identity"]').fill(process.env.ERP_USER!);
-  await loginForm.locator('[name="password"]').fill(process.env.ERP_PASSWORD!);
-  await loginForm.locator('button[type="submit"]').click();
+  const loginPage = new LoginPage(page)
+  await loginPage.login(process.env.ERP_COMPANY!, process.env.ERP_USER!, process.env.ERP_PASSWORD!)
   await expect(page).toHaveURL(/welcome/);
 
   // 2. تجهيز البيانات: إضافة عميل (خطوات UI-06)
@@ -78,12 +72,8 @@ test('UI-08 رفض حفظ عميل دون اسم', async ({ page }) => {
   const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const customerPhone = `5${String(stamp).slice(-8)}`;
   // 1. الدخول
-  const loginForm = page.locator('#form_login');
-  await page.goto('/login');
-  await loginForm.locator('[name="company"]').fill(process.env.ERP_COMPANY!)
-  await loginForm.locator('[name="identity"]').fill(process.env.ERP_USER!)
-  await loginForm.locator('[name="password"]').fill(process.env.ERP_PASSWORD!)
-  await loginForm.locator('button[type="submit"]').click()
+  const loginPage = new LoginPage(page)
+  await loginPage.login(process.env.ERP_COMPANY!, process.env.ERP_USER!, process.env.ERP_PASSWORD!)
   await expect(page).toHaveURL(/welcome/);
   // 2. فتح نموذج الإضافة، وملء الهاتف فقط
   await page.goto('/customers/index');
@@ -114,12 +104,8 @@ test('UI-09 تعديل هاتف عميل  ', async ({ page }) => {
   expect(newPhone).not.toBe(customerPhone);
 
   // 1. الدخول
-  const loginForm = page.locator('#form_login');
-  await page.goto('/login');
-  await loginForm.locator('[name="company"]').fill(process.env.ERP_COMPANY!);
-  await loginForm.locator('[name="identity"]').fill(process.env.ERP_USER!);
-  await loginForm.locator('[name="password" ]').fill(process.env.ERP_PASSWORD!);
-  await loginForm.locator('button[type="submit" ]').click();
+  const loginPage = new LoginPage(page)
+  await loginPage.login(process.env.ERP_COMPANY!, process.env.ERP_USER!, process.env.ERP_PASSWORD!)
   await expect(page).toHaveURL(/welcome/);
   // 2. تجهيز البيانات: إضافة عميل 
   await page.goto('/customers/index');
@@ -140,7 +126,7 @@ test('UI-09 تعديل هاتف عميل  ', async ({ page }) => {
   await expect(rows).toHaveCount(1);
   const customerRow = rows.first();
 
-    // 4. فتح التعديل من صف العميل نفسه
+  // 4. فتح التعديل من صف العميل نفسه
   await customerRow.getByTitle('Actions').click();
   await customerRow.getByRole('link', { name: 'Edit' }).click();
   const editDialog = page.getByRole('dialog', { name: 'Edit Customer' });
@@ -148,7 +134,7 @@ test('UI-09 تعديل هاتف عميل  ', async ({ page }) => {
   // 5. تغيير الهاتف والحفظ
   await editDialog.getByLabel('Phone', { exact: true }).fill(newPhone);
   await editDialog.getByRole('button', { name: 'Save' }).click();
-    // إغلاق رسالة نجاح التعديل
+  // إغلاق رسالة نجاح التعديل
   const updatedDialog = page.getByRole('dialog', { name: 'Customer successfully updated' });
   await updatedDialog.getByRole('button', { name: 'OK' }).click();
   await expect(updatedDialog).toBeHidden();

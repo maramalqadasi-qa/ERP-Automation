@@ -1,13 +1,11 @@
+import { LoginPage } from '../../pages/LoginPage';
 import { test, expect } from '@playwright/test'
 
 test('UI-05 البحث عن صنف موجود بالكود', async ({ page }) => {
     test.setTimeout(60000); // شاشة الأصناف بطيئة (قرابة 15 ثانية)، فنعطي الاختبار دقيقة
-    const loginForm = page.locator("#form_login")
-    const login = await page.goto(`/login`);
-    await loginForm.locator('[name="company"]').fill(process.env.ERP_COMPANY!)
-    await loginForm.locator('[name="identity"]').fill(process.env.ERP_USER!)
-    await loginForm.locator('[name="password"]').fill(process.env.ERP_PASSWORD!)
-    await loginForm.locator('button[type="submit"]').click()
+    const loginPage = new LoginPage(page)
+    await loginPage.login(process.env.ERP_COMPANY!, process.env.ERP_USER!, process.env.ERP_PASSWORD!);
+
     await expect(page).toHaveURL(/welcome/);
     //فتح صفحة قائمة الأصناف  
     await page.goto(`/products/index`)
