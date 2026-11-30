@@ -1,19 +1,18 @@
 import { test, expect } from '@playwright/test'
-test.use({ storageState: 'playwright/.auth/user.json' });
+import { newCustomer } from '../../models/customer';
 
+test.use({ storageState: 'playwright/.auth/user.json' });
 test("UI-06 إضافة عميل بالحقول الإلزامية", async ({ page }) => {
-  test.setTimeout(90000);   
+  test.setTimeout(90000);
   await page.goto(`/customers/index`)
   // بيانات فريدة لهذا التشغيل
-  const stamp = Date.now();
-  const customerName = `AUTO-${stamp}`;
-  const customerPhone = `5${String(stamp).slice(-8)}`;
+  const customer = newCustomer()
   //النقر على زر الإضافة 
   await page.getByTitle('Add').click();
   // إدخال الاسم
-  await page.getByLabel('Name', { exact: true }).fill(customerName);
+  await page.getByLabel('Name', { exact: true }).fill(customer.name);
   //إدخال بيانات رقم الهاتف
-  await page.getByLabel('Phone').fill(customerPhone);
+  await page.getByLabel('Phone').fill(customer.phone);
   // حفظ العميل 
   await page.getByRole('button', { name: 'Save' }).click();
   //التحقق من ظهور رسالة النجاح
@@ -27,15 +26,13 @@ test('UI-07 العميل الجديد يظهر في قائمة العملاء', 
   test.setTimeout(90000);
 
   // بيانات فريدة لهذا التشغيل
-  const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
-  const customerName = `AUTO-${stamp}`;
-  const customerPhone = `5${String(stamp).slice(-8)}`;
+  const customer = newCustomer()
   // 2. تجهيز البيانات: إضافة عميل (خطوات UI-06)
   await page.goto('/customers/index');
   await page.getByTitle('Add').click();
   const dialog = page.getByRole('dialog', { name: 'Add Customer' });
-  await dialog.getByLabel('Name', { exact: true }).fill(customerName);
-  await dialog.getByLabel('Phone', { exact: true }).fill(customerPhone);
+  await dialog.getByLabel('Name', { exact: true }).fill(customer.name);
+  await dialog.getByLabel('Phone', { exact: true }).fill(customer.phone);
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
 
@@ -46,22 +43,21 @@ test('UI-07 العميل الجديد يظهر في قائمة العملاء', 
 
   // البحث عن العميل في القائمة
   const searchBox = page.getByPlaceholder('Name', { exact: true }).first();
-  await searchBox.fill(customerName);
+  await searchBox.fill(customer.name);
   await searchBox.press('Enter');
 
   // التحقق: العميل ظهر وحده، وببياناته الصحيحة
   const rows = page.locator('table tbody tr');
   await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText(customerName);
-  await expect(rows.first()).toContainText(customerPhone);
+  await expect(rows.first()).toContainText(customer.name);
+  await expect(rows.first()).toContainText(customer.phone);
 
 
 })
 
 test('UI-08 رفض حفظ عميل دون اسم', async ({ page }) => {
   test.setTimeout(60000);
-  const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
-  const customerPhone = `5${String(stamp).slice(-8)}`;
+  const customerPhone = newCustomer().phone
   //  فتح نموذج الإضافة، وملء الهاتف فقط
   await page.goto('/customers/index');
   await page.getByTitle('Add').click();
@@ -83,19 +79,16 @@ test('UI-08 رفض حفظ عميل دون اسم', async ({ page }) => {
 test('UI-09 تعديل هاتف عميل  ', async ({ page }) => {
   test.setTimeout(120000)
   // بيانات فريدة لهذا التشغيل
-  const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
-  const customerName = `AUTO-${stamp}`;
-  const customerPhone = `5${String(stamp).slice(-8)}`;
-  const newStamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
-  const newPhone = `5${String(newStamp).slice(-8)}`;
-  expect(newPhone).not.toBe(customerPhone);
+  const customer = newCustomer()
+  const newPhone = newCustomer().phone
+  expect(newPhone).not.toBe(customer.phone);
 
   // تجهيز البيانات: إضافة عميل 
   await page.goto('/customers/index');
   await page.getByTitle('Add').click();
   const dialog = page.getByRole('dialog', { name: 'Add Customer' });
-  await dialog.getByLabel('Name', { exact: true }).fill(customerName);
-  await dialog.getByLabel('Phone', { exact: true }).fill(customerPhone);
+  await dialog.getByLabel('Name', { exact: true }).fill(customer.name);
+  await dialog.getByLabel('Phone', { exact: true }).fill(customer.phone);
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   const successDialog = page.getByRole('dialog', { name: 'Customer successfully added' });
@@ -103,7 +96,7 @@ test('UI-09 تعديل هاتف عميل  ', async ({ page }) => {
 
   // البحث عن العميل  
   const searchBox = page.getByPlaceholder('Name', { exact: true }).first();
-  await searchBox.fill(customerName);
+  await searchBox.fill(customer.name);
   await searchBox.press('Enter');
   const rows = page.locator('table tbody tr');
   await expect(rows).toHaveCount(1);
@@ -124,11 +117,11 @@ test('UI-09 تعديل هاتف عميل  ', async ({ page }) => {
 
   // التحقق: إعادة تحميل الصفحة، ثم البحث، والصف يعرض الهاتف الجديد
   await page.reload();
-  await searchBox.fill(customerName);
+  await searchBox.fill(customer.name);
   await searchBox.press('Enter');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText(newPhone);
-  await expect(rows.first()).not.toContainText(customerPhone);
+  await expect(rows.first()).not.toContainText(customer.phone);
 
 
 
