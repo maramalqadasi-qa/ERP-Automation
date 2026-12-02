@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { existing } from '../../data/testData';
+import { DataTable } from '../../components/DataTable';
 
 test.use({ storageState: 'playwright/.auth/user.json' });
 test('UI-05 البحث عن صنف موجود بالكود', async ({ page }) => {
@@ -7,15 +8,11 @@ test('UI-05 البحث عن صنف موجود بالكود', async ({ page }) =>
     //فتح صفحة قائمة الأصناف  
     await page.goto(`/products/index`)
     //الفلترة عن طريق ال id
-    await page.getByRole('row', { name: 'Image Currency Product Type' }).getByPlaceholder('ID').click();
-    await page.getByRole('row', { name: 'Image Currency Product Type' }).getByPlaceholder('ID').fill(existing.productId);
-    await page.getByRole('row', { name: 'Image Currency Product Type' }).getByPlaceholder('ID').press('Enter');
+    const table = new DataTable(page);
+    await table.filterBy('ID', existing.productId);
     //التحقق من نتيجة الفلترة
-    const rows = page.locator('table tbody tr');
-    console.log(rows)
-    const r = await expect(rows).toHaveCount(1);
-
-    await expect(rows.first()).toContainText(existing.productId);
+    await expect(table.rows).toHaveCount(1);
+    await expect(table.rows.first()).toContainText(existing.productId);
 
 
 })
