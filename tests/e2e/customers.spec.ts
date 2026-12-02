@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { newCustomer } from '../../models/customer';
+import { SuccessDialog } from '../../components/SuccessDialog';
+import { DataTable } from '../../components/DataTable';
 
 test.use({ storageState: 'playwright/.auth/user.json' });
 test("UI-06 إضافة عميل بالحقول الإلزامية", async ({ page }) => {
@@ -16,10 +18,8 @@ test("UI-06 إضافة عميل بالحقول الإلزامية", async ({ pag
   // حفظ العميل 
   await page.getByRole('button', { name: 'Save' }).click();
   //التحقق من ظهور رسالة النجاح
-  await expect(page.getByRole('heading', { name: 'Customer successfully Added' })).toBeVisible()
+  await new SuccessDialog(page, 'Customer successfully added').confirm();
   await expect(page.getByRole('dialog', { name: 'Add Customer' })).toBeHidden();
-
-
 })
 
 test('UI-07 العميل الجديد يظهر في قائمة العملاء', async ({ page }) => {
@@ -36,22 +36,16 @@ test('UI-07 العميل الجديد يظهر في قائمة العملاء', 
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
 
-  // إغلاق رسالة النجاح
-  const successDialog = page.getByRole('dialog', { name: 'Customer successfully added' });
-  await successDialog.getByRole('button', { name: 'OK' }).click();
-  await expect(successDialog).toBeHidden();
+  await new SuccessDialog(page, 'Customer successfully added').confirm();
 
   // البحث عن العميل في القائمة
-  const searchBox = page.getByPlaceholder('Name', { exact: true }).first();
-  await searchBox.fill(customer.name);
-  await searchBox.press('Enter');
+  const table = new DataTable(page);
+  await table.filterBy('Name', customer.name);
 
-  // التحقق: العميل ظهر وحده، وببياناته الصحيحة
-  const rows = page.locator('table tbody tr');
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText(customer.name);
-  await expect(rows.first()).toContainText(customer.phone);
-
+  //  التحقق: العميل ظهر وحده، وببياناته الصحيحة
+  await expect(table.rows).toHaveCount(1);
+  await expect(table.rows.first()).toContainText(customer.name);
+  await expect(table.rows.first()).toContainText(customer.phone);
 
 })
 
@@ -91,16 +85,13 @@ test('UI-09 تعديل هاتف عميل  ', async ({ page }) => {
   await dialog.getByLabel('Phone', { exact: true }).fill(customer.phone);
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
-  const successDialog = page.getByRole('dialog', { name: 'Customer successfully added' });
-  await successDialog.getByRole('button', { name: 'OK' }).click();
+  await new SuccessDialog(page, 'Customer successfully added').confirm();
 
-  // البحث عن العميل  
-  const searchBox = page.getByPlaceholder('Name', { exact: true }).first();
-  await searchBox.fill(customer.name);
-  await searchBox.press('Enter');
-  const rows = page.locator('table tbody tr');
-  await expect(rows).toHaveCount(1);
-  const customerRow = rows.first();
+  // البحث عن العميل
+  const table = new DataTable(page);
+  await table.filterBy('Name', customer.name);
+  await expect(table.rows).toHaveCount(1);
+  const customerRow = table.rows.first();
 
   // فتح التعديل من صف العميل نفسه
   await customerRow.getByTitle('Actions').click();
@@ -111,17 +102,14 @@ test('UI-09 تعديل هاتف عميل  ', async ({ page }) => {
   await editDialog.getByLabel('Phone', { exact: true }).fill(newPhone);
   await editDialog.getByRole('button', { name: 'Save' }).click();
   // إغلاق رسالة نجاح التعديل
-  const updatedDialog = page.getByRole('dialog', { name: 'Customer successfully updated' });
-  await updatedDialog.getByRole('button', { name: 'OK' }).click();
-  await expect(updatedDialog).toBeHidden();
+  await new SuccessDialog(page, 'Customer successfully updated').confirm();
 
   // التحقق: إعادة تحميل الصفحة، ثم البحث، والصف يعرض الهاتف الجديد
   await page.reload();
-  await searchBox.fill(customer.name);
-  await searchBox.press('Enter');
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText(newPhone);
-  await expect(rows.first()).not.toContainText(customer.phone);
+  await table.filterBy('Name', customer.name);
+  await expect(table.rows).toHaveCount(1);
+  await expect(table.rows.first()).toContainText(newPhone);
+  await expect(table.rows.first()).not.toContainText(customer.phone);
 
 
 
