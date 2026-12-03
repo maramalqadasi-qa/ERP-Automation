@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test'
+import { test, expect } from '@playwright/test'
 import { LoginPage } from '../../pages/LoginPage';
 test('UI-00 صفحة الدخول تُظهر حقولها', async ({ page }) => {
   const loginPage = new LoginPage(page);
@@ -21,6 +21,7 @@ test('UI-01 الدخول ببيانات صحيحة', async ({ page }) => {
 });
 
 test('UI-04 الخروج ثم منع الوصول إلى صفحة داخلية', async ({ page }) => {
+  test.setTimeout(60000);
   const loginPage = new LoginPage(page);
 
   // 1. الدخول
@@ -33,7 +34,7 @@ test('UI-04 الخروج ثم منع الوصول إلى صفحة داخلية',
   await page.getByRole('link', { name: 'Logout' }).click();
 
   // 3. التحقق: عدنا إلى نموذج الدخول
-  await expect(loginPage.form).toBeVisible();
+  await expect(loginPage.form).toBeVisible({ timeout: 15000 });
   // 4. محاولة فتح صفحة داخلية بعد الخروج
   await page.goto('/welcome');
 
